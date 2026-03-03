@@ -1,0 +1,134 @@
+openapi: "3.0.3"
+info:
+  title: User Management API
+  version: "1.0.0"
+  description: このAPIはユーザー情報の管理を目的としています。
+
+servers:
+  - url: https://api.example.com  # APIのURL
+    description: 本番環境          # APIの説明
+  - url: https://staging.example.com
+    description: ステージング環境
+  - url: http://localhost:8080
+    description: ローカル環境
+
+# tags:
+
+paths:  # (｛baseURL/｝)
+  /users:  # pathsの下にエンドポイントのパスを定義(｛baseURL/users｝)
+    get:  # エンドポイントで定義するHTTPメソッド
+      summary: ユーザー一覧の取得
+      description: 登録された全ユーザーを返します
+      responses:
+        '200':
+          description: ユーザー一覧取得成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+
+    post:
+      summary: 新規ユーザーの登録
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+      responses:
+        '201':  # 登録処理の場合201が使われる事が多い
+          description: 新規登録成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /users/{id}:  # (｛baseURL/users/{id}｝) パスパラメーター：特定化出来るパス
+    get:
+      summary: ユーザー情報取得  # パラメーターの見出し
+      description: 指定IDのユーザー情報を取得します  # パラメーターの説明
+      parameters:  # パラメーター毎に - で定義
+        - name: id
+          in: path  # パラメーターの位置
+                    # path：パスパラメーター
+                    # query：クエリパラメーター
+          required: true  # パラメーターが必須かどうか
+          schema:         # パラメーターのデータ型や構造を定義
+            type: integer
+      responses:  # レスポンスの定義（ステータス毎）
+        '200':
+          description: 取得成功
+          content:
+            application/json:
+              schema:
+                # componentsで定義されたデータモデルを参照する
+                $ref: '#/components/schemas/User'
+        '400':
+          description: ID形式不正
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                badRequest:
+                  summary: "400エラー"
+                  value:
+                    status: 400
+                    message: "Bad Request"
+
+    put:
+      summary: 「特定」ユーザーの更新
+
+    delete:
+      summary: 「特定」ユーザーの削除
+
+security:
+
+components:
+  schemas:
+    # Userという名前のデータ定義
+    User:
+      type: object  # objectと指定することで複数のプロパティを持つデータ構造になる
+      properties:   # Userの中のデータ定義
+        id:         # プロパティの定義。データ型やバリデーションなどを定義
+          type: integer
+          description: ユーザーID
+        name:
+          type: string
+          description: ユーザー名
+        email:
+          type: string
+          description: メールアドレス
+
+    # UserListという名前のデータ定義
+    UserList:
+      type: array  # arrayと指定するとitemsのデータモデルの配列を定義できる
+      items:       # 配列の中身のデータ定義
+        $ref: '#/components/schemas/User'  # 別のデータモデルも指定可能
+
+    # UserRequestという名前のデータ定義
+    UserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: ユーザー名
+        email:
+          type: string
+          description: メールアドレス
+      required:  # 入力が必須プロパティを定義できる
+        - name
+        - email
+
+    # ErrorResponseという名前のデータ定義
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          description: "HTTPステータスコード"
+          example: 400
+        message:
+          type: string
+          description: "エラー内容を示すメッセージ"
+          example: "Bad Request"
